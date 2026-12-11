@@ -91,25 +91,6 @@ services:
       - "traefik.http.routers.wish-api.middlewares=wish-api-strip"
       - "traefik.http.middlewares.wish-api-strip.stripprefix.prefixes=/api"
       - "traefik.http.services.wish-api.loadbalancer.server.port=8080"
-  intervals-bridge:
-    container_name: intervals-bridge
-    restart: unless-stopped
-    image: ghcr.io/rustamyusupov/intervals-bridge:master
-    env_file:
-      - /opt/intervals-bridge/.env
-    volumes:
-      - /opt/intervals-bridge/allowed-athlete-ids.txt:/app/config/allowed-athlete-ids.txt:ro
-      - /opt/intervals-bridge/data:/app/data
-    networks:
-      - traefik_rstm
-    labels:
-      - "com.centurylinklabs.watchtower.enable=true"
-      - "traefik.enable=true"
-      - "traefik.http.routers.intervals-bridge.entrypoints=web,websecure"
-      - "traefik.http.routers.intervals-bridge.rule=Host(`intervals.rstm.me`)"
-      - "traefik.http.routers.intervals-bridge.tls=true"
-      - "traefik.http.services.intervals-bridge.loadbalancer.server.port=8080"
-      - "traefik.http.routers.intervals-bridge.tls.certresolver=letsEncrypt"
   intervals-mcp:
     container_name: intervals-mcp
     restart: unless-stopped
@@ -206,7 +187,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /root/.docker/config.json:/config.json:ro
-    command: --cleanup --interval 300 rstm life timer wish-web wish-api intervals-bridge intervals-mcp google-health-mcp
+    command: --cleanup --interval 300 rstm life timer wish-web wish-api intervals-mcp google-health-mcp
 
 networks:
   traefik_rstm:
