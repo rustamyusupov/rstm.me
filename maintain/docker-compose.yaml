@@ -7,21 +7,6 @@ services:
       - traefik_rstm
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
-      - "traefik.enable=true"
-      - "traefik.http.routers.rstm.entrypoints=web,websecure"
-      - "traefik.http.routers.rstm.rule=Host(`rstm.me`)"
-      - "traefik.http.routers.rstm.tls=true"
-      - "traefik.http.services.rstm.loadbalancer.server.port=8080"
-      - "traefik.http.routers.rstm.tls.certresolver=letsEncrypt"
-      - "traefik.http.routers.rstm-www.entrypoints=web,websecure"
-      - "traefik.http.routers.rstm-www.rule=Host(`www.rstm.me`)"
-      - "traefik.http.routers.rstm-www.tls=true"
-      - "traefik.http.routers.rstm-www.tls.certresolver=letsEncrypt"
-      - "traefik.http.routers.rstm-www.service=rstm"
-      - "traefik.http.routers.rstm-www.middlewares=rstm-www-redirect"
-      - "traefik.http.middlewares.rstm-www-redirect.redirectregex.regex=^https?://www\\.rstm\\.me/(.*)"
-      - "traefik.http.middlewares.rstm-www-redirect.redirectregex.replacement=https://rstm.me/$${1}"
-      - "traefik.http.middlewares.rstm-www-redirect.redirectregex.permanent=true"
   wish-web:
     container_name: wish-web
     restart: unless-stopped
@@ -34,12 +19,6 @@ services:
       - traefik_rstm
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
-      - "traefik.enable=true"
-      - "traefik.http.routers.wish-web.entrypoints=web,websecure"
-      - "traefik.http.routers.wish-web.rule=Host(`wishlist.rstm.me`)"
-      - "traefik.http.routers.wish-web.tls=true"
-      - "traefik.http.services.wish-web.loadbalancer.server.port=8080"
-      - "traefik.http.routers.wish-web.tls.certresolver=letsEncrypt"
   wish-api:
     container_name: wish-api
     restart: unless-stopped
@@ -55,14 +34,6 @@ services:
       - traefik_rstm
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
-      - "traefik.enable=true"
-      - "traefik.http.routers.wish-api.entrypoints=web,websecure"
-      - "traefik.http.routers.wish-api.rule=Host(`wishlist.rstm.me`) && PathPrefix(`/api`)"
-      - "traefik.http.routers.wish-api.tls=true"
-      - "traefik.http.routers.wish-api.tls.certresolver=letsEncrypt"
-      - "traefik.http.routers.wish-api.middlewares=wish-api-strip"
-      - "traefik.http.middlewares.wish-api-strip.stripprefix.prefixes=/api"
-      - "traefik.http.services.wish-api.loadbalancer.server.port=8080"
   intervals-mcp:
     container_name: intervals-mcp
     restart: unless-stopped
@@ -75,12 +46,6 @@ services:
       - traefik_rstm
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
-      - "traefik.enable=true"
-      - "traefik.http.routers.intervals-mcp.entrypoints=web,websecure"
-      - "traefik.http.routers.intervals-mcp.rule=Host(`intervals-mcp.rstm.me`)"
-      - "traefik.http.routers.intervals-mcp.tls=true"
-      - "traefik.http.services.intervals-mcp.loadbalancer.server.port=8080"
-      - "traefik.http.routers.intervals-mcp.tls.certresolver=letsEncrypt"
   google-health-mcp:
     container_name: google-health-mcp
     restart: unless-stopped
@@ -103,12 +68,6 @@ services:
       - traefik_rstm
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
-      - "traefik.enable=true"
-      - "traefik.http.routers.google-health-mcp.entrypoints=web,websecure"
-      - "traefik.http.routers.google-health-mcp.rule=Host(`google-health-mcp.rstm.me`)"
-      - "traefik.http.routers.google-health-mcp.tls=true"
-      - "traefik.http.services.google-health-mcp.loadbalancer.server.port=8080"
-      - "traefik.http.routers.google-health-mcp.tls.certresolver=letsEncrypt"
   health-sync:
     image: ghcr.io/rustamyusupov/health-sync:main
     profiles:
@@ -130,14 +89,13 @@ services:
       - traefik_rstm
     command:
       - "--api.insecure=false"
-      - "--providers.docker=true"
-      - "--providers.docker.exposedbydefault=false"
+      - "--providers.file.filename=/etc/traefik-config/routes.yml"
+      - "--providers.file.watch=true"
       - "--entrypoints.websecure.address=:443"
       - "--entrypoints.web.address=:80"
       - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
       - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
       - "--entrypoints.web.http.redirections.entrypoint.permanent=true"
-      - "--entrypoints.websecure.address=:443"
       - "--certificatesresolvers.letsEncrypt.acme.httpchallenge=true"
       - "--certificatesresolvers.letsEncrypt.acme.httpchallenge.entrypoint=web"
       - "--certificatesresolvers.letsEncrypt.acme.email=i@rstm.me"
@@ -147,19 +105,38 @@ services:
       - "443:443"
     volumes:
       - "./letsencrypt:/letsencrypt"
-      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "/etc/traefik-rstm:/etc/traefik-config:ro"
   watchtower:
     container_name: watchtower
-    restart: always
-    image: containrrr/watchtower
+    restart: unless-stopped
+    image: nickfedor/watchtower:1.25.1@sha256:9d46211c4dcdb089b8a7e5245feb4be86e5c7c8ea099c13366cbd73db46106b6
     environment:
-      - DOCKER_API_VERSION=1.44
+      WATCHTOWER_POLL_INTERVAL: "300"
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_CLEANUP: "true"
+      WATCHTOWER_NO_STARTUP_MESSAGE: "true"
+      WATCHTOWER_NOTIFICATION_REPORT: "true"
+      WATCHTOWER_NOTIFICATION_REPORT_SKIP_UNCHANGED: "true"
+      WATCHTOWER_NOTIFICATION_TEMPLATE: |-
+        {{- with .Report -}}
+          {{- range .Updated }}{{ println "Обновлён" .Name }}{{ end -}}
+          {{- range .Failed }}{{ println "Ошибка" .Name .Error }}{{ end -}}
+        {{- end -}}
+        {{- range .Entries -}}
+          {{- if eq .Level "error" "fatal" "panic" -}}
+            {{ .Message }}{{ with .Data.error }}: {{ . }}{{ end }}{{ println }}
+          {{- end -}}
+        {{- end -}}
     env_file:
       - /opt/watchtower/.env
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/docker.sock:/var/run/docker.sock:ro
       - /root/.docker/config.json:/config.json:ro
-    command: --cleanup --interval 300 rstm wish-web wish-api intervals-mcp google-health-mcp
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
 
 networks:
   traefik_rstm:
