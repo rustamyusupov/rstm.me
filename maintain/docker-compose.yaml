@@ -34,6 +34,15 @@ services:
       - traefik_rstm
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
+  pep:
+    container_name: pep
+    restart: unless-stopped
+    image: pep:535e4e1
+    pull_policy: never
+    env_file:
+      - /opt/pep/.env
+    networks:
+      - traefik_rstm
   intervals-mcp:
     container_name: intervals-mcp
     restart: unless-stopped
