@@ -37,12 +37,13 @@ services:
   pep:
     container_name: pep
     restart: unless-stopped
-    image: pep:535e4e1
-    pull_policy: never
+    image: ghcr.io/rustamyusupov/pep:main
     env_file:
       - /opt/pep/.env
     networks:
       - traefik_rstm
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
   intervals-mcp:
     container_name: intervals-mcp
     restart: unless-stopped
